@@ -33,10 +33,8 @@ function SkeletonCard() {
 function VideoCard({ video }) {
   const { snippet, statistics, id } = video.items
   const thumb = snippet.thumbnails?.medium?.url || snippet.thumbnails?.default?.url
-  const videoUrl = `https://www.youtube.com/watch?v=${id}`
-
   return (
-    <a className="card" href={videoUrl} target="_blank" rel="noreferrer">
+    <a className="card" href={`https://www.youtube.com/watch?v=${id}`} target="_blank" rel="noreferrer">
       <div className="thumb-wrap">
         <img src={thumb} alt={snippet.title} loading="lazy" />
       </div>
@@ -55,14 +53,22 @@ export default function App() {
   const [videos, setVideos] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [page, setPage] = useState(1)
+  const [pagination, setPagination] = useState({ previousPage: false, nextPage: false, totalPages: 1 })
 
   useEffect(() => {
-    fetch('https://api.freeapi.app/api/v1/public/youtube/videos')
+    setLoading(true)
+    setError(null)
+    fetch(`https://api.freeapi.app/api/v1/public/youtube/videos?page=${page}`)
       .then(r => r.json())
-      .then(data => setVideos(data?.data?.data?.filter(v => v?.items?.snippet) ?? []))
+      .then(data => {
+        const d = data?.data
+        setVideos(d?.data?.filter(v => v?.items?.snippet) ?? [])
+        setPagination({ previousPage: d?.previousPage, nextPage: d?.nextPage, totalPages: d?.totalPages })
+      })
       .catch(() => setError('Failed to load videos.'))
       .finally(() => setLoading(false))
-  }, [])
+  }, [page])
 
   return (
     <div className="app">
@@ -75,7 +81,7 @@ export default function App() {
       <main>
         {error && <p className="status error">{error}</p>}
         {loading ? (
-          <div className="skeleton-grid">
+          <div className="grid">
             {Array.from({ length: 10 }).map((_, i) => <SkeletonCard key={i} />)}
           </div>
         ) : (
@@ -83,6 +89,11 @@ export default function App() {
             {videos.map(v => <VideoCard key={v.items.id} video={v} />)}
           </div>
         )}
+        <div className="pagination">
+          <button onClick={() => setPage(p => p - 1)} disabled={!pagination.previousPage}>← Prev</button>
+          <span>Page {page} of {pagination.totalPages}</span>
+          <button onClick={() => setPage(p => p + 1)} disabled={!pagination.nextPage}>Next →</button>
+        </div>
       </main>
     </div>
   )
